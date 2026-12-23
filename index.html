@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vánoční deskovky 🎄 - Rezervace pro mamku</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 15%, #163a2e 0%, #0b2019 55%, #040d0a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f1f5f9;
+        }
+        
+        .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Vánoční Dark Glassmorphism */
+        .glass-card {
+            background: rgba(12, 31, 24, 0.84);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.75), 
+                0 0 35px rgba(212, 175, 55, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Animace plovoucích vánočních a herních prvků na pozadí */
+        .floating-element {
+            position: fixed;
+            pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+            opacity: 0.45;
+            z-index: 1;
+            filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.25));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-22px) rotate(12deg); }
+        }
+
+        /* Padající sněhové vločky */
+        .snowflake {
+            position: fixed;
+            top: -20px;
+            color: rgba(255, 255, 255, 0.85);
+            pointer-events: none;
+            z-index: 2;
+            user-select: none;
+            animation: fall linear infinite;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-20px) translateX(0px) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(105vh) translateX(35px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Kartičky pro výběr 1. / 2. / 3. odpoledne */
+        .round-card {
+            transition: all 0.25s ease;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .round-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(245, 158, 11, 0.65);
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .round-card.selected {
+            border-color: #f59e0b;
+            background: linear-gradient(145deg, rgba(245, 158, 11, 0.2) 0%, rgba(185, 28, 28, 0.15) 100%);
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+        }
+
+        /* Zlatý gradient pro nadpisy */
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Zlaté tlačítko */
+        .gold-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #091510;
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.4);
+        }
+
+        .gold-btn:hover {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            box-shadow: 0 15px 30px -5px rgba(245, 158, 11, 0.6);
+        }
+
+        /* Červený vánoční badge */
+        .christmas-badge {
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.28) 0%, rgba(153, 27, 27, 0.18) 100%);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fecaca;
+        }
+
+        /* Styl pro inputy v tmavém režimu */
+        input[type="date"], select, textarea {
+            color-scheme: dark;
+        }
+
+        /* Jemný přechod mezi kroky */
+        .step-fade {
+            animation: fadeIn 0.35s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 min-h-screen relative">
+
+    <!-- Kontejner pro padající sněhové vločky -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- Plovoucí vánoční a herní prvky na pozadí -->
+    <div class="floating-element text-3xl sm:text-4xl top-10 left-6 sm:left-12" style="animation-delay: 0s;">🎄</div>
+    <div class="floating-element text-2xl sm:text-3xl top-1/4 right-6 sm:right-14" style="animation-delay: 1.5s;">❄️</div>
+    <div class="floating-element text-3xl sm:text-4xl bottom-16 left-8 sm:left-16" style="animation-delay: 3s;">🎲</div>
+    <div class="floating-element text-2xl sm:text-3xl bottom-24 right-8 sm:right-16" style="animation-delay: 4.2s;">🎁</div>
+    <div class="floating-element text-2xl top-1/3 left-1/4 hidden sm:block" style="animation-delay: 2.2s;">✨</div>
+    <div class="floating-element text-2xl bottom-1/3 right-1/4 hidden sm:block" style="animation-delay: 5s;">🌟</div>
+
+    <!-- Skrytý formulář s method POST pro Formspree -->
+    <form id="formspree-form" action="https://formspree.io/f/xvkkzpqj" method="POST" style="display:none;">
+        <input type="hidden" name="zprava" value="Mamka si rezervovala celé odpoledne plné deskových her!">
+        <input type="hidden" name="datum_a_cas" id="hidden-datum-cas">
+        <input type="hidden" name="poznamka" id="hidden-poznamka">
+    </form>
+
+    <!-- Hlavní karta -->
+    <main class="w-full max-w-lg glass-card rounded-3xl p-6 sm:p-8 relative z-10 my-auto">
+        
+        <!-- Hlavička karty s ukazatelem postupu -->
+        <div class="flex items-center justify-between mb-6 border-b border-amber-500/20 pb-4">
+            <div class="flex items-center space-x-2.5">
+                <span class="text-2xl">🎄</span>
+                <span class="font-extrabold gold-gradient-text tracking-tight text-lg sm:text-xl">Vánoční deskovky 🎄</span>
+            </div>
+            <div id="step-indicator" class="text-xs font-bold px-3 py-1 bg-amber-500/10 text-amber-300 rounded-full border border-amber-500/25 whitespace-nowrap">
+                Krok 1 / 4
+            </div>
+        </div>
+
+        <!-- ================= KROK 1: Úvod ================= -->
+        <section id="step-1" class="step-fade flex flex-col items-center text-center py-4">
+            <div class="christmas-badge inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-5 px-4 py-1.5 rounded-full">
+                <span>🎁</span> VÁNOČNÍ POUKAZ PRO MAMKU <span>✨</span>
+            </div>
+            
+            <div class="text-5xl mb-4">🎲</div>
+
+            <h1 class="serif-font text-3xl sm:text-4xl font-bold gold-gradient-text mb-4 leading-tight">
+                Celé odpoledne plné deskových her
+            </h1>
+            
+            <p class="text-emerald-100/80 text-sm sm:text-base mb-8 max-w-sm leading-relaxed">
+                Tento poukaz platí na <span class="text-amber-300 font-semibold">jedno celé odpoledne plné deskových her</span>, dobrého čaje nebo kávy a vánoční pohody. Stačí si vybrat den a čas, kdy se ti to nejlépe hodí!
+            </p>
+
+            <button onclick="goToStep(2)" class="gold-btn w-full sm:w-auto px-9 py-4 font-extrabold text-base sm:text-lg rounded-2xl transform hover:-translate-y-0.5 transition duration-200 flex items-center justify-center gap-2">
+                <span>Vybrat termín 🎲➡️</span>
+            </button>
+        </section>
+
+        <!-- ================= KROK 2: Výběr data, času a poznámky ================= -->
+        <section id="step-2" class="hidden step-fade flex-col text-left py-2">
+            <div class="text-center mb-6">
+                <div class="christmas-badge inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider mb-2 px-3 py-1 rounded-full">
+                    📆 Rezervace termínu
+                </div>
+                <h2 class="serif-font text-2xl sm:text-3xl font-bold gold-gradient-text mb-1">Kdy si zahrajeme?</h2>
+                <p class="text-emerald-100/70 text-sm">Zvol si den, čas a případně připiš své přání.</p>
+            </div>
+
+            <!-- Datum, čas a volitelná poznámka -->
+            <div class="space-y-4 mb-7">
+                <div>
+                    <label for="date-input" class="block text-xs font-bold text-amber-300/90 uppercase mb-2">Datum</label>
+                    <input type="date" id="date-input" class="w-full p-3.5 bg-emerald-950/70 border border-amber-500/35 rounded-2xl text-emerald-50 font-medium focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-amber-300/90 uppercase mb-2">Čas začátku (24h)</label>
+                    <div class="flex items-center gap-2.5">
+                        <select id="hour-input" aria-label="Hodina" class="w-full p-3.5 bg-emerald-950/70 border border-amber-500/35 rounded-2xl text-emerald-50 text-center font-bold focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"></select>
+                        <span class="text-amber-400 font-extrabold text-xl">:</span>
+                        <select id="minute-input" aria-label="Minuta" class="w-full p-3.5 bg-emerald-950/70 border border-amber-500/35 rounded-2xl text-emerald-50 text-center font-bold focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"></select>
+                    </div>
+                </div>
+                <div>
+                    <label for="note-input" class="block text-xs font-bold text-amber-300/90 uppercase mb-2">Poznámka (volitelné)</label>
+                    <textarea id="note-input" rows="2" placeholder="Např. na jakou hru nebo občerstvení máš chuť..." class="w-full p-3.5 bg-emerald-950/70 border border-amber-500/35 rounded-2xl text-emerald-50 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"></textarea>
+                </div>
+            </div>
+
+            <button onclick="prepareSummary()" class="gold-btn w-full py-3.5 font-extrabold rounded-2xl transition flex items-center justify-center gap-2">
+                <span>Zobrazit shrnutí rezervace ➡️</span>
+            </button>
+            <button onclick="goToStep(1)" class="w-full mt-3 py-2 text-xs font-semibold text-emerald-200/70 hover:text-amber-300 transition">
+                ← Zpět
+            </button>
+        </section>
+
+        <!-- ================= KROK 3: Shrnutí a potvrzení ================= -->
+        <section id="step-3" class="hidden step-fade flex-col text-left py-2">
+            <div class="text-center mb-5">
+                <span class="text-3xl">🎟️</span>
+                <p class="text-xs font-bold text-amber-400 uppercase tracking-wider mt-1">Vánoční poukaz</p>
+                <h2 class="serif-font text-2xl sm:text-3xl font-bold gold-gradient-text">Shrnutí rezervace</h2>
+            </div>
+
+            <!-- Čárkovaný zlatý rámeček -->
+            <div class="bg-emerald-950/80 border-2 border-dashed border-amber-400/50 rounded-2xl p-4 sm:p-5 space-y-3.5 mb-5 text-sm shadow-inner">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-amber-500/20 pb-2.5 gap-1">
+                    <span class="text-emerald-200/70 font-medium">Pro:</span>
+                    <span class="font-bold text-amber-300 sm:text-right">Mamku ❤️</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-amber-500/20 pb-2.5 gap-1">
+                    <span class="text-emerald-200/70 font-medium">Program:</span>
+                    <span class="font-bold text-emerald-50 sm:text-right">Celé odpoledne plné deskových her 🎲</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-amber-500/20 pb-2.5 gap-1">
+                    <span class="text-emerald-200/70 font-medium">Datum a čas:</span>
+                    <span id="summary-datetime" class="font-bold text-emerald-50 sm:text-right">--</span>
+                </div>
+                <div id="summary-note-row" class="hidden flex-col sm:flex-row sm:justify-between sm:items-start border-b border-amber-500/20 pb-2.5 gap-1">
+                    <span class="text-emerald-200/70 font-medium shrink-0">Poznámka:</span>
+                    <span id="summary-note" class="font-semibold text-emerald-100 sm:text-right italic">--</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center pt-1 gap-1">
+                    <span class="text-emerald-200/70 font-medium">Cena:</span>
+                    <span class="font-extrabold text-amber-300 sm:text-right">Spousta zábavy a pohody 🎁</span>
+                </div>
+            </div>
+
+            <p class="text-xs text-emerald-200/70 text-center mb-5 italic">
+                Kliknutím na tlačítko níže se termín závazně zapíše a hned mi přijde zpráva. ☕🎄
+            </p>
+
+            <button id="confirm-btn" onclick="confirmReservation()" class="gold-btn w-full py-4 font-extrabold text-base rounded-2xl transition flex items-center justify-center gap-2">
+                <span>Potvrdit termín 🎄</span>
+            </button>
+            <button onclick="goToStep(2)" class="w-full mt-3 py-2 text-xs font-semibold text-emerald-200/70 hover:text-amber-300 transition">
+                ← Zpět na úpravu termínu
+            </button>
+        </section>
+
+        <!-- ================= KROK 4: Závěrečná obrazovka a odpočet ================= -->
+        <section id="step-4" class="hidden step-fade flex-col items-center text-center py-4">
+            <div class="w-16 h-16 bg-emerald-500/15 border border-amber-400/40 rounded-full flex items-center justify-center text-amber-300 text-3xl mb-3 shadow-lg">
+                🎉
+            </div>
+            <h2 class="serif-font text-3xl font-bold gold-gradient-text mb-1">Termín je zapsaný! 🎉</h2>
+            <p id="success-subtitle" class="text-emerald-100/80 text-sm mb-6">
+                Moc se těším na společné hraní a pohodu!
+            </p>
+
+            <!-- Živý odpočet času -->
+            <div class="w-full bg-emerald-950/75 rounded-2xl p-4 mb-2 border border-amber-500/30">
+                <p class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">Zbývá času do našeho odpoledne:</p>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="bg-emerald-900/50 p-2.5 rounded-xl border border-amber-500/20">
+                        <span id="cd-days" class="block font-extrabold text-xl sm:text-2xl text-amber-400">00</span>
+                        <span class="text-[10px] text-emerald-200/70 uppercase font-semibold">Dní</span>
+                    </div>
+                    <div class="bg-emerald-900/50 p-2.5 rounded-xl border border-amber-500/20">
+                        <span id="cd-hours" class="block font-extrabold text-xl sm:text-2xl text-amber-400">00</span>
+                        <span class="text-[10px] text-emerald-200/70 uppercase font-semibold">Hodin</span>
+                    </div>
+                    <div class="bg-emerald-900/50 p-2.5 rounded-xl border border-amber-500/20">
+                        <span id="cd-minutes" class="block font-extrabold text-xl sm:text-2xl text-amber-400">00</span>
+                        <span class="text-[10px] text-emerald-200/70 uppercase font-semibold">Minut</span>
+                    </div>
+                    <div class="bg-emerald-900/50 p-2.5 rounded-xl border border-amber-500/20">
+                        <span id="cd-seconds" class="block font-extrabold text-xl sm:text-2xl text-amber-400">00</span>
+                        <span class="text-[10px] text-emerald-200/70 uppercase font-semibold">Sekund</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Patka karty -->
+        <div class="mt-6 text-center border-t border-amber-500/20 pt-3.5">
+            <span class="text-xs text-amber-300/90 font-semibold tracking-wide">Veselé Vánoce! 🎄✨</span>
+        </div>
+
+    </main>
+
+    <!-- JavaScript Logika -->
+    <script>
+        let currentSectionId = 'step-1';
+        let selectedDateStr = '';
+        let selectedTimeStr = '14:00';
+        let selectedNoteStr = '';
+        let countdownInterval = null;
+
+        // Generování jemných padajících sněhových vloček
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const symbols = ['❄', '•', '❅', '❆'];
+            const count = 28;
+
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                
+                const size = Math.random() * 12 + 8;
+                const left = Math.random() * 100;
+                const duration = Math.random() * 9 + 7;
+                const delay = Math.random() * 10;
+
+                flake.style.left = `${left}vw`;
+                flake.style.fontSize = `${size}px`;
+                flake.style.animationDuration = `${duration}s`;
+                flake.style.animationDelay = `-${delay}s`;
+
+                container.appendChild(flake);
+            }
+        }
+
+        // Inicializace data (minimální dnešek, výchozí zítřek)
+        function initDateTimePickers() {
+            const dateInput = document.getElementById('date-input');
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateInput.min = `${yyyy}-${mm}-${dd}`;
+
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tYyyy = tomorrow.getFullYear();
+            const tMm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+            const tDd = String(tomorrow.getDate()).padStart(2, '0');
+            dateInput.value = `${tYyyy}-${tMm}-${tDd}`;
+
+            // Hodiny 00–23 (výchozí 14)
+            const hourSelect = document.getElementById('hour-input');
+            for (let h = 0; h < 24; h++) {
+                const val = String(h).padStart(2, '0');
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                if (val === '14') opt.selected = true;
+                hourSelect.appendChild(opt);
+            }
+
+            // Minuty po 5 minutách (výchozí 00)
+            const minuteSelect = document.getElementById('minute-input');
+            for (let m = 0; m < 60; m += 5) {
+                const val = String(m).padStart(2, '0');
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                if (val === '00') opt.selected = true;
+                minuteSelect.appendChild(opt);
+            }
+        }
+
+        // Přepínání mezi kroky
+        function showSection(sectionId, indicatorText) {
+            const prevEl = document.getElementById(currentSectionId);
+            if (prevEl) {
+                prevEl.classList.add('hidden');
+                prevEl.classList.remove('flex');
+            }
+
+            currentSectionId = sectionId;
+            const nextEl = document.getElementById(sectionId);
+            if (nextEl) {
+                nextEl.classList.remove('hidden');
+                nextEl.classList.add('flex');
+            }
+
+            document.getElementById('step-indicator').textContent = indicatorText;
+        }
+
+        function goToStep(stepNumber) {
+            showSection(`step-${stepNumber}`, `Krok ${stepNumber} / 4`);
+        }
+
+        // Příprava shrnutí pro krok 3
+        function prepareSummary() {
+            const dateVal = document.getElementById('date-input').value;
+            const hVal = document.getElementById('hour-input').value;
+            const mVal = document.getElementById('minute-input').value;
+            selectedNoteStr = document.getElementById('note-input').value.trim();
+            selectedTimeStr = `${hVal}:${mVal}`;
+
+            if (dateVal) {
+                const [year, month, day] = dateVal.split('-').map(Number);
+                const dateObj = new Date(year, month - 1, day);
+                selectedDateStr = dateObj.toLocaleDateString('cs-CZ', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            } else {
+                selectedDateStr = 'Dle domluvy';
+            }
+
+            document.getElementById('summary-datetime').textContent = `${selectedDateStr} v ${selectedTimeStr}`;
+
+            const noteRow = document.getElementById('summary-note-row');
+            if (selectedNoteStr) {
+                document.getElementById('summary-note').textContent = selectedNoteStr;
+                noteRow.classList.remove('hidden');
+                noteRow.classList.add('flex');
+            } else {
+                noteRow.classList.add('hidden');
+                noteRow.classList.remove('flex');
+            }
+
+            goToStep(3);
+        }
+
+        // Potvrzení rezervace, odeslání na Formspree a spuštění konfet + odpočtu
+        function confirmReservation() {
+            const datumCasText = `${selectedDateStr} v ${selectedTimeStr}`;
+
+            // Naplnění skrytého formuláře
+            document.getElementById('hidden-datum-cas').value = datumCasText;
+            document.getElementById('hidden-poznamka').value = selectedNoteStr || 'Bez poznámky';
+
+            const formElement = document.getElementById('formspree-form');
+            const formData = new FormData(formElement);
+
+            // Odeslání na Formspree přes fetch
+            fetch(formElement.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }).catch(err => console.error('Chyba při odesílání rezervace:', err));
+
+            // Zobrazení závěrečné obrazovky (krok 4)
+            document.getElementById('success-subtitle').textContent =
+                `Tvé celé odpoledne plné deskových her (${datumCasText}) je potvrzeno. Moc se těším!`;
+            goToStep(4);
+
+            // Vánoční konfety (zlatá, červená, zelená, bílá)
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 150,
+                    spread: 95,
+                    origin: { y: 0.6 },
+                    colors: ['#f59e0b', '#fbbf24', '#dc2626', '#16a34a', '#ffffff']
+                });
+            }
+
+            startCountdown();
+        }
+
+        // Živý odpočet času do vybraného termínu
+        function startCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+
+            const dateVal = document.getElementById('date-input').value;
+            let targetDate = new Date();
+            if (dateVal) {
+                const [year, month, day] = dateVal.split('-').map(Number);
+                const [hour, minute] = selectedTimeStr.split(':').map(Number);
+                targetDate = new Date(year, month - 1, day, hour, minute, 0);
+            }
+
+            function update() {
+                const now = new Date();
+                const diff = targetDate - now;
+
+                if (diff <= 0) {
+                    document.getElementById('cd-days').textContent = '00';
+                    document.getElementById('cd-hours').textContent = '00';
+                    document.getElementById('cd-minutes').textContent = '00';
+                    document.getElementById('cd-seconds').textContent = '00';
+                    return;
+                }
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const minutes = Math.floor((diff / 1000 / 60) % 60);
+                const seconds = Math.floor((diff / 1000) % 60);
+
+                document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+                document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+                document.getElementById('cd-minutes').textContent = String(minutes).padStart(2, '0');
+                document.getElementById('cd-seconds').textContent = String(seconds).padStart(2, '0');
+            }
+
+            update();
+            countdownInterval = setInterval(update, 1000);
+        }
+
+        // Spuštění po načtení
+        window.addEventListener('DOMContentLoaded', () => {
+            createSnowflakes();
+            initDateTimePickers();
+        });
+    </script>
+</body>
+</html>
